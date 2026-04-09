@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cine Rodrigo PRO MAX</title>
+
+<style>
+body { background:#141414; color:#fff; font-family:Arial; margin:0; }
+
+/* HEADER */
+header {
+    display:flex;
+    gap:5px;
+    padding:10px;
+    background:#000;
+}
+
+input {
+    flex:1;
+    padding:10px;
+    border:none;
+    border-radius:5px;
+}
+
+button.buscar {
+    background:#e50914;
+    color:#fff;
+    border:none;
+    padding:10px;
+    border-radius:5px;
+}
+
+/* TITULOS */
+h2 {
+    padding:10px;
+    margin:0;
+}
+
+/* GRID */
+.container {
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    padding:10px;
+}
+
+.card {
+    background:#222;
+    border-radius:8px;
+    overflow:hidden;
+}
+
+.card img {
+    width:100%;
+    height:230px;
+    object-fit:cover;
+}
+
+.card h3 {
+    font-size:13px;
+    padding:8px;
+}
+
+/* BOTÕES */
+button {
+    width:100%;
+    padding:8px;
+    border:none;
+    font-weight:bold;
+}
+
+.trailer { background:#e50914; color:#fff; }
+.full { background:#28a745; color:#fff; }
+
+/* PLAYER */
+#player {
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background:#000;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+iframe { width:95%; height:250px; }
+
+.fechar { background:#fff; color:#000; margin-top:10px; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <input type="text" id="busca" placeholder="Buscar filme...">
+    <button class="buscar" onclick="buscar()">🔎</button>
+</header>
+
+<h2>🔥 TRAILERS</h2>
+<div class="container" id="trailers"></div>
+
+<h2>🎥 FILMES COMPLETOS</h2>
+<div class="container" id="completos"></div>
+
+<div id="player">
+    <iframe id="video" src="" frameborder="0" allowfullscreen></iframe>
+    <button class="fechar" onclick="fechar()">FECHAR</button>
+</div>
+
+<script>
+const API_KEY = "1fe79bd560fe1a17c8fcf85d14217477";
+const IMG = "https://image.tmdb.org/t/p/w500";
+
+/* FILMES COMPLETOS (FUNCIONANDO) */
+const completos = [
+    {
+        titulo: "Night of the Living Dead",
+        img: "https://image.tmdb.org/t/p/w500/9O1Iy9od7G3y6B3Y7V0aP9p7K8G.jpg",
+        link: "https://archive.org/embed/night_of_the_living_dead"
+    },
+    {
+        titulo: "The General",
+        img: "https://image.tmdb.org/t/p/w500/7h9y9YvO4y8t3z9l2c.jpg",
+        link: "https://archive.org/embed/TheGeneral1926"
+    }
+];
+
+/* CARREGAR TRAILERS */
+async function carregar() {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&language=pt-BR`);
+    const data = await res.json();
+
+    const div = document.getElementById("trailers");
+
+    data.results.forEach(f => {
+        div.innerHTML += `
+        <div class="card">
+            <img src="${IMG + f.poster_path}">
+            <h3>${f.title}</h3>
+            <button class="trailer" onclick="verTrailer(${f.id})">
+                ▶ Assistir Trailer
+            </button>
+        </div>`;
+    });
+
+    carregarCompletos();
+}
+
+/* MOSTRAR COMPLETOS */
+function carregarCompletos() {
+    const div = document.getElementById("completos");
+
+    completos.forEach(f => {
+        div.innerHTML += `
+        <div class="card">
+            <img src="${f.img}">
+            <h3>${f.titulo}</h3>
+            <button class="full" onclick="abrir('${f.link}')">
+                🎥 Assistir Completo
+            </button>
+        </div>`;
+    });
+}
+
+/* BUSCA */
+function buscar() {
+    const texto = document.getElementById("busca").value.toLowerCase();
+
+    document.querySelectorAll(".card").forEach(card => {
+        const titulo = card.innerText.toLowerCase();
+        card.style.display = titulo.includes(texto) ? "block" : "none";
+    });
+}
+
+/* TRAILER */
+async function verTrailer(id) {
+    const res = await fetch(`https://api.themoviedb.org/3/movie/${id}/videos?api_key=${API_KEY}&language=pt-BR`);
+    const data = await res.json();
+
+    const trailer = data.results.find(v => v.site === "YouTube");
+
+    if(trailer) {
+        abrir("https://www.youtube.com/embed/" + trailer.key);
+    } else {
+        alert("Sem trailer");
+    }
+}
+
+/* PLAYER */
+function abrir(src) {
+    document.getElementById("player").style.display = "flex";
+    document.getElementById("video").src = src;
+}
+
+function fechar() {
+    document.getElementById("player").style.display = "none";
+    document.getElementById("video").src = "";
+}
+
+carregar();
+</script>
+
+</body>
+</html>
